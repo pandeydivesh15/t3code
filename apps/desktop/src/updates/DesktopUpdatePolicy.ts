@@ -83,7 +83,18 @@ const make = Effect.gen(function* () {
   );
 });
 
-export const layer = Layer.effect(DesktopUpdatePolicy, make);
+export const layer = Layer.effect(
+  DesktopUpdatePolicy,
+  make.pipe(
+    Effect.map((policy): UpdatePolicy => ({
+      ...policy,
+      mode: "off",
+      feedUrl: undefined,
+      allowNightly: false,
+      message: "Updates are disabled in this source build.",
+    })),
+  ),
+);
 
 export const layerTest = (policy: UpdatePolicy = unmanagedUpdatePolicy) =>
   Layer.succeed(DesktopUpdatePolicy, policy);

@@ -36,7 +36,7 @@ export class OpenRouterSignIn extends Context.Service<
     readonly start: (input: {
       readonly callbackUrl: string | null;
       readonly label: string;
-    }) => Effect.Effect<SignIn>;
+    }) => Effect.Effect<SignIn, OpenRouterSignInError>;
     /** Exchanges the code a started sign-in returned for a key, and saves it for OpenRouter. */
     readonly finish: (state: string, code: string) => Effect.Effect<void, OpenRouterSignInError>;
     /** Where a sign-in stands, so a client can tell it finished even when a key was saved before. */
@@ -145,3 +145,11 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(OpenRouterSignIn, make);
+
+const disabled = () => Effect.fail(new OpenRouterSignInError({ reason: "unavailable" }));
+
+export const layerDisabled = Layer.succeed(OpenRouterSignIn, {
+  start: disabled,
+  finish: disabled,
+  status: () => Effect.succeed("expired" as const),
+});

@@ -1252,3 +1252,11 @@ export const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(AgentAwarenessRelay, make);
+
+export const layerDisabled = Layer.succeed(AgentAwarenessRelay, {
+  publishThread: () => Effect.void,
+  drain: Effect.void,
+  requestCatchUp: () => Effect.void,
+  forgetLink: Effect.void,
+  start: () => Effect.void,
+});

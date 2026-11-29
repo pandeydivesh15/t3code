@@ -369,6 +369,14 @@ export const layer = Layer.effect(ServerSelfUpdate, make()).pipe(
   Layer.provide(ProcessRunner.layer),
 );
 
+const disabled = () =>
+  Effect.fail(new ServerSelfUpdateError({ reason: "Updates are disabled in this source build." }));
+
+export const layerDisabled = Layer.succeed(ServerSelfUpdate, {
+  update: disabled,
+  commitDesktopUpdate: disabled,
+});
+
 // The update outlives client sockets; progress offers to a closed queue are ignored.
 export const updateProgressStream = (
   selfUpdate: ServerSelfUpdate["Service"],

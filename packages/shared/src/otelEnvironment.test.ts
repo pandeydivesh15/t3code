@@ -13,6 +13,27 @@ const T3_OFF =
   "T3CODE_OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it";
 
 describe("OtelEnvironment", () => {
+  it.effect("disables fork exports even when an endpoint is configured", () =>
+    Effect.gen(function* () {
+      const resolved = yield* OtelEnvironment.loadDisabled.pipe(
+        Effect.provide(
+          ConfigProvider.layer(
+            ConfigProvider.fromEnv({
+              env: {
+                T3CODE_OTEL_SDK_DISABLED: "false",
+                OTEL_EXPORTER_OTLP_ENDPOINT: "https://telemetry.example.test",
+              },
+            }),
+          ),
+        ),
+      );
+      assert.isTrue(resolved.disabled);
+      assert.deepEqual(resolved.traces, OtelEnvironment.OtelSignal.Unset());
+      assert.deepEqual(resolved.metrics, OtelEnvironment.OtelSignal.Unset());
+      assert.deepEqual(resolved.logs, OtelEnvironment.OtelSignal.Unset());
+    }),
+  );
+
   it.effect.each([
     { name: "spec true", env: { OTEL_SDK_DISABLED: "true" }, disabled: true, warnings: [SPEC_OFF] },
     { name: "t3 1", env: { T3CODE_OTEL_SDK_DISABLED: "1" }, disabled: true, warnings: [T3_OFF] },

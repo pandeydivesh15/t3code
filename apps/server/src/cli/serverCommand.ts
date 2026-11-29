@@ -50,7 +50,11 @@ const runServerCommand = Effect.fnUntraced(function* (
   );
   const logLevel = yield* GlobalFlag.LogLevel;
   const selectAutomaticPort = yield* AutomaticPort.make.pipe(Effect.provide(ProcessRunner.layer));
-  const config = yield* resolveServerConfig(flags, logLevel, { ...options, selectAutomaticPort });
+  const config = yield* resolveServerConfig(flags, logLevel, {
+    ...options,
+    selectAutomaticPort,
+    disableTelemetry: true,
+  });
   // Stored project roots are trimmed, so bootstrapping here could open a sibling instead.
   if (config.autoBootstrapProjectFromCwd && config.cwd !== config.cwd.trimEnd()) {
     return yield* new CliError.UserError({

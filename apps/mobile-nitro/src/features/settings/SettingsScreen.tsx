@@ -5,6 +5,7 @@ import { useNavigation } from "nitro-ui-navigation";
 import type { StackNavigationProp } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 
+import { CONNECT_ENABLED } from "../../cloud/config.ts";
 import { useMessages, type MessageResolver } from "../../i18n/messages.ts";
 import {
   NAVIGATION_TAB_SETTINGS_LABELS,
@@ -225,7 +226,7 @@ function settingsSections(input: {
           ],
           open: openPage("Notifications"),
         },
-      ],
+      ].filter((row) => CONNECT_ENABLED || (row.id !== "account" && row.id !== "notifications")),
     },
     {
       rows: [

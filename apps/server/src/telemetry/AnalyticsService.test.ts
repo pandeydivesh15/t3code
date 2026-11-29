@@ -432,3 +432,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
     }),
   );
 });
+
+it.effect("the fork analytics layer declines events without a transport", () =>
+  Effect.gen(function* () {
+    const analytics = yield* AnalyticsService.AnalyticsService;
+    assert.isFalse(yield* analytics.record("test.disabled"));
+    yield* analytics.recordOwners([], "server");
+    yield* analytics.flush;
+  }).pipe(Effect.provide(AnalyticsService.layerDisabled)),
+);

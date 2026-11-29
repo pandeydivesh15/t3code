@@ -1,6 +1,9 @@
 # Dev container
 
-`.devcontainer/` provides a Linux development environment matching CI, with `vp`, Rust, and the GitHub CLI installed and workspace dependencies prepared before you attach. Open the repo in VS Code ("Reopen in Container") or create a GitHub Codespace.
+`.devcontainer/` provides a Linux development environment with Rust and the
+GitHub CLI. Provision a source-built `vp` on the container image's default
+`PATH` before opening the repo in the container. The lifecycle hooks use that
+CLI to prepare the workspace dependencies.
 
 ## What works
 

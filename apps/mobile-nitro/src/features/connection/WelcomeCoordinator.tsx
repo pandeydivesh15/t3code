@@ -13,6 +13,7 @@ import { useMessages } from "../../i18n/messages.ts";
 import { PresentedGroup } from "../../navigation/createSheetStackNavigator.tsx";
 import { activeNavigationRouteAtom } from "../../navigation/rootNavigation.ts";
 import type { SettingsRoutes } from "../../routes.ts";
+import { CONNECT_ENABLED } from "../../cloud/config.ts";
 import { cloudAccountAtom, cloudAccountLoadedAtom } from "../../state/cloud.ts";
 import { environmentCatalog } from "../../state/environmentCatalog.ts";
 import { AddEnvironmentScreen } from "../settings/AddEnvironmentScreen.tsx";
@@ -39,7 +40,7 @@ function Welcome() {
   const navigation = useNavigation<StackNavigationProp<WelcomeRoutes>>();
   return (
     <WelcomeScreen
-      onSignIn={openAccount}
+      {...(CONNECT_ENABLED ? { onSignIn: openAccount } : {})}
       onPair={() => navigation.navigate("AddEnvironment", { mode: "direct" })}
     />
   );

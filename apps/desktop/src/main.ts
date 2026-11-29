@@ -159,7 +159,7 @@ const layerDesktopFoundation = Layer.mergeAll(
   DesktopAssets.layer,
   DesktopPrimaryPaste.layer,
   DesktopClockFormat.layer,
-  DesktopObservability.layer,
+  DesktopObservability.layerLocal,
   DesktopRendererHistory.layer,
   AppleSpeech.layer,
 ).pipe(Layer.provideMerge(layerDesktopEnvironment));

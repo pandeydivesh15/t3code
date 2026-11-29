@@ -187,7 +187,12 @@ const makeIdentity = Effect.gen(function* () {
 });
 
 /** @public */
+const OptionalOutboundServices = Context.Reference("t3/environment/OptionalOutboundServices", {
+  defaultValue: () => true,
+});
+
 export const make = Effect.gen(function* () {
+  const optionalOutboundServices = yield* OptionalOutboundServices;
   const path = yield* Path.Path;
   const serverConfig = yield* ServerConfig.ServerConfig;
   const secrets = yield* ServerSecretStore.ServerSecretStore;
@@ -206,11 +211,12 @@ export const make = Effect.gen(function* () {
     { concurrency: "unbounded" },
   ).pipe(Effect.forkScoped);
   const serverSettings = yield* ServerSettings.ServerSettingsService;
-  const launcher = yield* resolveServiceLauncherMode();
-  const serverSelfUpdate = resolveServerSelfUpdateCapability({
-    desktopManaged: serverConfig.mode === "desktop",
-    launcherManaged: launcher.managed,
-  });
+  const serverSelfUpdate = optionalOutboundServices
+    ? resolveServerSelfUpdateCapability({
+        desktopManaged: serverConfig.mode === "desktop",
+        launcherManaged: (yield* resolveServiceLauncherMode()).managed,
+      })
+    : null;
   const serverInstallation = serverSelfUpdate === null ? yield* resolveServerInstallation : null;
   // The desktop reports whether it can install updates; requests travel over its control fd.
   const desktopAppUpdate =
@@ -304,7 +310,7 @@ export const make = Effect.gen(function* () {
       scheduledTaskGateScripts: true,
       npmReleaseLookup: true,
       voiceTranscription: isSpeechPlatformSupported(hostPlatform, hostArchitecture, hostLibc),
-      cloudVoiceTranscription: true,
+      ...(optionalOutboundServices ? { cloudVoiceTranscription: true } : {}),
       voicePcm16: true,
       voiceM4a: (yield* findVoiceDecoder) ? "decode" : "passthrough",
       ...(serverSelfUpdate === null ? {} : { serverSelfUpdate }),
@@ -341,7 +347,9 @@ export const make = Effect.gen(function* () {
   // stalls, answer with the last values read and keep one shared read in flight instead of hanging.
   const scope = yield* Effect.scope;
   const readRuntimeFields = Effect.all({
-    agentActivityPublishing: readAgentActivityPublishingActive(secrets),
+    agentActivityPublishing: optionalOutboundServices
+      ? readAgentActivityPublishingActive(secrets)
+      : Effect.succeed(false),
     alwaysOn: readAlwaysOn(secrets),
   });
   type RuntimeFields = Effect.Success<typeof readRuntimeFields>;
@@ -412,4 +420,8 @@ export const layerIdentity = Layer.effect(ServerEnvironmentIdentity, makeIdentit
 export const layer = Layer.effect(ServerEnvironment, make).pipe(
   Layer.provideMerge(layerIdentity),
   Layer.provide(ProcessRunner.layer),
+);
+
+export const layerSourceBuild = layer.pipe(
+  Layer.provide(Layer.succeed(OptionalOutboundServices, false)),
 );

@@ -269,8 +269,7 @@ function makeSubcommandEntries(
     },
     {
       name: "update",
-      description:
-        "Download a newer t3 and switch this machine to it, including the background service when one is installed.",
+      description: "Updates are disabled in this source build.",
       load: () => import("./cli/update.ts").then((m) => m.updateCommand),
     },
     {

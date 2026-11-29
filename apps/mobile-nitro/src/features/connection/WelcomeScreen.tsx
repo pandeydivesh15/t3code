@@ -30,7 +30,7 @@ const buttonLayout = {
 } as const;
 
 export function WelcomeScreen(props: {
-  readonly onSignIn: () => void;
+  readonly onSignIn?: () => void;
   readonly onPair: () => void;
 }) {
   const m = useMessages();
@@ -72,43 +72,67 @@ export function WelcomeScreen(props: {
           >
             {m(msg`Welcome to ${{ product: "T3 Code" }}`)}
           </Text>
-          <Text
-            fontSize={17}
-            lineHeight={24}
-            color={colors.muted}
-            numberOfLines={0}
-            textAlign="center"
-            layout={{ marginTop: 12, maxWidth: 246 }}
-          >
-            {m(msg("Sign in once to connect to all your computers."))}
-          </Text>
-          <Pressable
-            onPress={props.onSignIn}
-            layout={{
-              marginTop: 36,
-              ...buttonLayout,
-            }}
-            style={{ background: colors.foreground, cornerRadius: 18 }}
-          >
+          {props.onSignIn === undefined ? null : (
             <Text
               fontSize={17}
-              fontWeight="bold"
-              color={colors.background}
+              lineHeight={24}
+              color={colors.muted}
               numberOfLines={0}
               textAlign="center"
-              layout={{ flexShrink: 1 }}
+              layout={{ marginTop: 12, maxWidth: 246 }}
             >
-              {m(msg`Sign in to ${{ product: "T3 Connect" }}`)}
+              {m(msg("Sign in once to connect to all your computers."))}
             </Text>
-            <Icon name="arrow.right" size={17} color={colors.background} />
-          </Pressable>
-          <Pressable onPress={props.onPair} layout={{ ...buttonLayout, marginTop: 6 }}>
-            <View layout={{ maxWidth: "100%" }}>
-              <Text fontSize={15} color={colors.muted} numberOfLines={0} textAlign="center">
-                {m(msg("Connect locally instead"))}
+          )}
+          {props.onSignIn === undefined ? null : (
+            <Pressable
+              onPress={props.onSignIn}
+              layout={{
+                marginTop: 36,
+                ...buttonLayout,
+              }}
+              style={{ background: colors.foreground, cornerRadius: 18 }}
+            >
+              <Text
+                fontSize={17}
+                fontWeight="bold"
+                color={colors.background}
+                numberOfLines={0}
+                textAlign="center"
+                layout={{ flexShrink: 1 }}
+              >
+                {m(msg`Sign in to ${{ product: "T3 Connect" }}`)}
               </Text>
-              <View layout={{ height: 1 }} style={{ background: colors.underline }} />
-            </View>
+              <Icon name="arrow.right" size={17} color={colors.background} />
+            </Pressable>
+          )}
+          <Pressable
+            onPress={props.onPair}
+            layout={{ ...buttonLayout, marginTop: props.onSignIn === undefined ? 36 : 6 }}
+            style={
+              props.onSignIn === undefined
+                ? { background: colors.foreground, cornerRadius: 18 }
+                : {}
+            }
+          >
+            {props.onSignIn === undefined ? (
+              <Text
+                fontSize={17}
+                fontWeight="bold"
+                color={colors.background}
+                numberOfLines={0}
+                textAlign="center"
+              >
+                {m(msg("Add Environment"))}
+              </Text>
+            ) : (
+              <View layout={{ maxWidth: "100%" }}>
+                <Text fontSize={15} color={colors.muted} numberOfLines={0} textAlign="center">
+                  {m(msg("Connect locally instead"))}
+                </Text>
+                <View layout={{ height: 1 }} style={{ background: colors.underline }} />
+              </View>
+            )}
           </Pressable>
         </WelcomeIntro>
       </ScrollViewContent>

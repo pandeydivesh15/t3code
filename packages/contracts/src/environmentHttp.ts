@@ -1046,7 +1046,11 @@ export class EnvironmentVoiceHttpApi extends HttpApiGroup.make("voice")
       headers: OptionalBearerHeaders,
       payload: OpenRouterSignInRequest,
       success: OpenRouterSignIn,
-      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
+      error: [
+        ...EnvironmentScopedOperationErrors,
+        EnvironmentRequestInvalidError,
+        OpenRouterSignInError,
+      ],
     }).middleware(EnvironmentAuthenticatedAuth),
   )
   .add(

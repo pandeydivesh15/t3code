@@ -237,6 +237,7 @@ export class CloudLinkEndpointUnavailableError extends Schema.TaggedError<CloudL
 }
 
 const INTERNAL_OPERATION_MESSAGES = {
+  "connect-disabled": "T3 Connect is disabled in this source build.",
   "relay-url-unconfigured":
     "T3CODE_RELAY_URL must be configured as a secure absolute HTTPS origin.",
   "generate-link-proof": "Could not generate environment link proof.",
@@ -1910,3 +1911,36 @@ export const layerWithAwarenessCatchUp = (
   requestAwarenessCatchUp: () => Effect.Effect<void> = () => Effect.void,
   forgetAwarenessLink: Effect.Effect<void> = Effect.void,
 ) => Layer.effect(CloudLink, make({ requestAwarenessCatchUp, forgetAwarenessLink }));
+
+const disabled = Effect.fn("CloudLink.disabled")(() =>
+  Effect.fail(new CloudLinkInternalError({ operation: "connect-disabled" })),
+);
+const notStarted = Effect.fn("CloudLink.notStarted")(() => Effect.succeed(false));
+
+export const layerDisabled = Layer.succeed(CloudLink, {
+  linkProof: disabled,
+  applyRelayConfig: disabled,
+  linkState: Effect.fn("CloudLink.disabledState")(() =>
+    Effect.succeed({
+      linked: false,
+      cloudUserId: null,
+      relayUrl: null,
+      relayIssuer: null,
+      publishAgentActivity: false,
+      linkableHere: false,
+    }),
+  ),
+  unlink: disabled,
+  updatePreferences: disabled,
+  updateLiveActivityPreference: disabled,
+  answerHealthRequest: disabled,
+  mintCredential: disabled,
+  reconcileDesiredLinkIfStillDesired: Effect.fn("CloudLink.notDesired")(() => Effect.succeed(null)),
+  registerManagedTunnelRecovery: Effect.fn("CloudLink.notLinked")(() =>
+    Effect.succeed({ status: "not_linked" as const }),
+  ),
+  linkFromHostRequest: notStarted,
+  recoverManagedTunnel: notStarted,
+  startManagedTunnelIfOriginConfirmed: notStarted,
+  releaseManagedTunnelOnShutdown: notStarted,
+});

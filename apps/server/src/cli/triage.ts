@@ -217,7 +217,6 @@ export const triageCommand = Command.make("triage", {
       const paths = yield* ServerConfig.deriveServerPaths(baseDir, undefined, {});
 
       const session = yield* writeTriageSession({
-        baseDir,
         paths,
         entry: {
           kind: "cli",
