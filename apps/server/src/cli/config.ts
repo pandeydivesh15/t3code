@@ -281,6 +281,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     readonly forceAutoBootstrapProjectFromCwd?: boolean;
     readonly rejectRunningServer?: boolean;
     readonly prepareDirectories?: boolean;
+    readonly disableTelemetry?: boolean;
     readonly selectAutomaticPort?: (
       preferred: number,
       host: string | undefined,
@@ -471,7 +472,9 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
   );
   const logLevel = Option.getOrElse(cliLogLevel, () => env.logLevel);
 
-  const otel = yield* OtelEnvironment.load;
+  const otel = yield* options?.disableTelemetry
+    ? OtelEnvironment.loadDisabled
+    : OtelEnvironment.load;
 
   const signalExport: SignalExport = {
     protocol: env.otlpProtocol,

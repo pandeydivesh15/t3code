@@ -13,18 +13,11 @@ import * as Console from "effect/Console";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
-import { Argument, Command, Flag, GlobalFlag, Prompt } from "effect/cli";
-import {
-  FetchHttpClient,
-  HttpClient,
-  HttpClientError,
-  HttpClientRequest,
-  HttpClientResponse,
-} from "effect/http";
+import { Argument, Command, Flag, Prompt } from "effect/cli";
+import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as BootService from "../cloud/bootService.ts";
@@ -55,9 +48,8 @@ import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { managedUpdateMirror, managedUpdateRefusal } from "../policy/managedUpdates.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { isProcessAlive, readPersistedServerRuntimeState } from "../serverRuntimeState.ts";
-import { projectLocationFlags, resolveCliAuthConfig } from "./config.ts";
+import { projectLocationFlags } from "./config.ts";
 import { createUpdateProgress } from "./updateProgress.ts";
-import * as CliService from "./service.ts";
 
 export class CliUpdateError extends Schema.TaggedError<CliUpdateError>()("CliUpdateError", {
   reason: Schema.String,
@@ -345,34 +337,9 @@ export const updateCommand = Command.make("update", {
   ...updateFlags,
   version: versionArgument,
 }).pipe(
-  Command.withDescription(
-    "Download a newer t3 and switch this machine to it, including the background service when one is installed.",
-  ),
-  Command.withHandler((flags) =>
-    Effect.gen(function* () {
-      const logLevel = yield* GlobalFlag.LogLevel;
-      const config = yield* resolveCliAuthConfig(flags, logLevel);
-      return yield* runUpdate({
-        baseDir: config.baseDir,
-        logsDir: config.logsDir,
-        databasePath: config.dbPath,
-        serverRuntimeStatePath: config.serverRuntimeStatePath,
-        channel: Option.getOrUndefined(flags.channel),
-        requestedVersion: Option.getOrUndefined(flags.version),
-        allowDowngrade: flags.allowDowngrade,
-        assumeYes: flags.yes,
-        githubToken: Option.getOrUndefined(flags.githubToken),
-      }).pipe(
-        Effect.provide(
-          Layer.mergeAll(
-            CliService.layer(config),
-            ProcessRunner.layer,
-            FetchHttpClient.layer,
-            ManagedPolicy.layer,
-          ),
-        ),
-      );
-    }),
+  Command.withDescription("Updates are disabled in this source build."),
+  Command.withHandler(() =>
+    Effect.fail(new CliUpdateError({ reason: "Updates are disabled in this source build." })),
   ),
 );
 

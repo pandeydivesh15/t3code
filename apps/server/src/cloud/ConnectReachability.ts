@@ -499,3 +499,17 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(ConnectReachability, make);
+
+export const layerDisabled = Layer.succeed(ConnectReachability, {
+  latest: Effect.succeedNone,
+  check: DateTime.now.pipe(
+    Effect.map((now): EnvironmentConnectReachability => ({
+      status: "unreachable",
+      checkedAt: DateTime.formatIso(now),
+      cause: "not_linked" as const,
+      reason: "T3 Connect is disabled in this source build.",
+      hint: null,
+      fix: "Use a direct connection to this environment.",
+    })),
+  ),
+});

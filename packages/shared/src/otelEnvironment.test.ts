@@ -17,6 +17,27 @@ const specIgnored = (value: string) =>
   `OTEL_SDK_DISABLED=${value} was read as false; the OpenTelemetry specification recognizes only the string true, so use OTEL_SDK_DISABLED=true or T3CODE_OTEL_SDK_DISABLED to say it any other way`;
 
 describe("OtelEnvironment", () => {
+  it.effect("disables fork exports even when an endpoint is configured", () =>
+    Effect.gen(function* () {
+      const resolved = yield* OtelEnvironment.loadDisabled.pipe(
+        Effect.provide(
+          ConfigProvider.layer(
+            ConfigProvider.fromEnv({
+              env: {
+                T3CODE_OTEL_SDK_DISABLED: "false",
+                OTEL_EXPORTER_OTLP_ENDPOINT: "https://telemetry.example.test",
+              },
+            }),
+          ),
+        ),
+      );
+      assert.isTrue(resolved.disabled);
+      assert.deepEqual(resolved.traces, OtelEnvironment.OtelSignal.Unset());
+      assert.deepEqual(resolved.metrics, OtelEnvironment.OtelSignal.Unset());
+      assert.deepEqual(resolved.logs, OtelEnvironment.OtelSignal.Unset());
+    }),
+  );
+
   it.effect.each([
     { name: "nothing set", env: {}, disabled: false, warnings: [] },
     { name: "spec true", env: { OTEL_SDK_DISABLED: "true" }, disabled: true, warnings: [SPEC_OFF] },

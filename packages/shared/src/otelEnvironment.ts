@@ -318,6 +318,16 @@ export const load: Effect.Effect<OtelEnvironment> = Config.all({
   Effect.orDie,
 );
 
+export const loadDisabled = load.pipe(
+  Effect.map((config): OtelEnvironment => ({
+    ...config,
+    disabled: true,
+    traces: OtelSignal.Unset(),
+    metrics: OtelSignal.Unset(),
+    logs: OtelSignal.Unset(),
+  })),
+);
+
 // Variables CI services set on their runners. `CI=false` or `CI=0` means not CI.
 const CI_VARIABLES = [
   "CI",

@@ -520,3 +520,12 @@ it("reports a WSL distro by its family, never by a name its user chose", () => {
   assert.equal(AnalyticsService.wslDistroFamily("Acme-Client-Secret-Ubuntu"), "other");
   assert.equal(AnalyticsService.wslDistroFamily("  "), undefined);
 });
+
+it.effect("the fork analytics layer declines events without a transport", () =>
+  Effect.gen(function* () {
+    const analytics = yield* AnalyticsService.AnalyticsService;
+    assert.isFalse(yield* analytics.record("test.disabled"));
+    yield* analytics.recordOwners([], "server");
+    yield* analytics.flush;
+  }).pipe(Effect.provide(AnalyticsService.layerDisabled)),
+);

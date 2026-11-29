@@ -6,7 +6,7 @@ import {
   SettingsSecretValue,
   isSecretReference,
   type SecretReference,
-  type ServerSettingsError,
+  ServerSettingsError,
   type CloudSpeechKeys,
   type CloudSpeechProvider,
   EnvironmentSpeechTranscriptionResult,
@@ -259,3 +259,21 @@ export const layer = Layer.effect(
     return CloudSpeech.of({ configured, models, setKey, transcribe });
   }),
 );
+
+export const layerDisabled = Layer.succeed(CloudSpeech, {
+  configured: Effect.succeed({ openai: false, xai: false, openrouter: false }),
+  models: Effect.succeed([]),
+  setKey: Effect.fn("CloudSpeech.setKeyDisabled")(() =>
+    Effect.fail(
+      new ServerSettingsError({
+        settingsPath: "cloudSpeechCredentials",
+        operation: "write-managed-setting",
+        managedSetting: "Cloud dictation",
+        managedBy: "this source build",
+      }),
+    ),
+  ),
+  transcribe: Effect.fn("CloudSpeech.transcribeDisabled")((provider: CloudSpeechProvider) =>
+    Effect.fail(new CloudSpeechError({ provider, reason: "unavailable" })),
+  ),
+});

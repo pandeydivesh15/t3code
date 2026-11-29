@@ -205,3 +205,28 @@ it.effect("removing a key while a catalog read is pending prevents the upload", 
     expect(exit._tag).toBe("Failure");
   }),
 );
+
+it.effect("disables cloud dictation without credentials or an HTTP client", () =>
+  Effect.gen(function* () {
+    const speech = yield* CloudSpeech.CloudSpeech;
+
+    expect(yield* speech.configured).toEqual({
+      openai: false,
+      xai: false,
+      openrouter: false,
+    });
+    expect(yield* speech.models).toEqual([]);
+    expect(yield* Effect.flip(speech.setKey("openai", Redacted.make("test-key")))).toMatchObject({
+      operation: "write-managed-setting",
+    });
+    expect(
+      yield* Effect.flip(
+        speech.transcribe(
+          "openai",
+          new Uint8Array(new Float32Array([0, 0.5]).buffer),
+          DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
+        ),
+      ),
+    ).toMatchObject({ reason: "unavailable" });
+  }).pipe(Effect.provide(CloudSpeech.layerDisabled)),
+);

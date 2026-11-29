@@ -357,8 +357,13 @@ const readPersistedObservabilitySettings: Effect.Effect<
     : parsePersistedServerObservabilitySettings(raw.value);
 });
 
+const DisableTelemetry = Context.Reference<boolean>("t3/desktop/DisableTelemetry", {
+  defaultValue: () => false,
+});
+
 const resolveOtlpEndpoints = Effect.gen(function* () {
-  const otel = yield* OtelEnvironment.load;
+  const disableTelemetry = yield* DisableTelemetry;
+  const otel = yield* disableTelemetry ? OtelEnvironment.loadDisabled : OtelEnvironment.load;
   if (otel.disabled) {
     return {
       traces: undefined,
@@ -710,3 +715,5 @@ export const layer = Layer.mergeAll(
   Layer.succeed(Tracer.MinimumTraceLevel, "Info"),
   Layer.succeed(References.TracerTimingEnabled, true),
 );
+
+export const layerLocal = layer.pipe(Layer.provide(Layer.succeed(DisableTelemetry, true)));

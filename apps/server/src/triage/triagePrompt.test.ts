@@ -12,7 +12,6 @@ import {
 } from "./triagePrompt.ts";
 
 it("stays byte-identical to .github/triage/PLAYBOOK.md", () => {
-  // Older releases fetch the repository playbook.
   const canonicalPath = NodePath.join(
     import.meta.dirname,
     "../../../../.github/triage/PLAYBOOK.md",
@@ -41,24 +40,15 @@ it("context file labels the CLI version as the CLI's, not the user's build", () 
   assert.notInclude(context, "runs inside T3 Code");
 });
 
-it("in-app context warns the agent off its own server and points at the clone in progress", () => {
+it("in-app context warns the agent off its own server", () => {
   const context = buildTriageContext({
     ...contextInput,
     entry: { kind: "app", client: "T3 Code Desktop version 0.1.1 on macos" },
     server: "running (pid 42, version 0.1.1); this session runs inside it",
-    sourceClone: {
-      _tag: "cloning",
-      directory: "/home/u/.t3/source/abc123",
-      ref: "v0.1.1",
-      commit: "abc123",
-      serverVersion: "0.1.1",
-    },
   });
   assert.notInclude(context, "Triage CLI version");
   assert.include(context, "- Started from: T3 Code Desktop version 0.1.1 on macos (");
   assert.include(context, "## This session runs inside T3 Code");
-  assert.include(context, "/home/u/.t3/source/abc123  (v0.1.1, commit abc123)");
-  assert.include(context, "Wait for it instead of\ncloning again.");
 });
 
 const contextInput = {
@@ -78,6 +68,5 @@ const contextInput = {
     terminalLogsDir: "/home/u/.t3/userdata/logs/terminals",
     providerStatusCacheDir: "/home/u/.t3/caches",
     secretsDir: "/home/u/.t3/userdata/secrets",
-    sourceCacheDir: "/home/u/.t3/source",
   },
 } satisfies Omit<TriageContextInput, "entry" | "server">;
