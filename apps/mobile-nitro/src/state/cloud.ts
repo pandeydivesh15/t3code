@@ -248,6 +248,7 @@ export async function connectRelayEnvironment(
   environmentId: EnvironmentId,
   label: string,
 ): Promise<void> {
+  if (!CONNECT_ENABLED) return;
   const result = await runAtomCommand(
     appAtomRegistry,
     environmentCatalog.register,
