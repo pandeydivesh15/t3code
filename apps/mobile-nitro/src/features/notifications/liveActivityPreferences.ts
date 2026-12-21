@@ -26,7 +26,7 @@ import * as Schema from "effect/Schema";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import { msg } from "gt-i18n";
 
-import { RELAY_URL } from "../../cloud/config.ts";
+import { CONNECT_ENABLED, RELAY_URL } from "../../cloud/config.ts";
 import { loadOrCreateDeviceId } from "../../connection/backgroundActivity.ts";
 import { connectionAtomRuntime } from "../../connection/runtime.ts";
 import { m } from "../../i18n/messages.ts";
@@ -175,6 +175,11 @@ const updateLinkedEnvironmentLiveActivityPreference = Effect.fn(
 const linkEnvironmentToCloudWithPreference = Effect.fn(
   "nitro.liveActivity.linkEnvironmentToCloudWithPreference",
 )(function* (input: { readonly clerkToken: string; readonly liveActivitiesEnabled: boolean }) {
+  if (!CONNECT_ENABLED || !RELAY_URL) {
+    return yield* new CloudEnvironmentLinkError({
+      message: "T3 Connect is disabled in this source build.",
+    });
+  }
   const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
   const prepared = yield* SubscriptionRef.get(supervisor.prepared);
   if (Option.isNone(prepared)) {
