@@ -35,7 +35,7 @@ import { deriveServerPaths } from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { acquireServerOwnership } from "../serverOwnership.ts";
 import { resolveLocalOrigin } from "../startupAccess.ts";
-import { resolveServerConfig } from "./config.ts";
+import { resolveCliAuthConfig, resolveServerConfig } from "./config.ts";
 
 const deriveExplicitServerPaths = (baseDir: string, devUrl: URL | undefined) =>
   deriveServerPaths(baseDir, devUrl, { baseDirIsExplicit: true });
@@ -730,6 +730,32 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         host: undefined,
         privateNetworkOnly: undefined,
       });
+    }),
+  );
+
+  it.effect("disables telemetry in resolveCliAuthConfig even when OTLP env vars are set", () =>
+    Effect.gen(function* () {
+      const config = yield* resolveCliAuthConfig(
+        { baseDir: Option.some(NodePath.join(NodeOS.tmpdir(), "t3-cli-auth-otel-test")) },
+        Option.none(),
+        { prepareDirectories: false },
+      ).pipe(
+        Effect.provide(
+          Layer.merge(
+            NetService.layer,
+            ConfigProvider.layer(
+              ConfigProvider.fromEnvRecord({
+                T3CODE_OTLP_TRACES_URL: "https://collector.example.com/v1/traces",
+                OTEL_EXPORTER_OTLP_ENDPOINT: "https://collector.example.com",
+              }),
+            ),
+          ),
+        ),
+      );
+      expect(config.otelEnvironment.disabled).toBe(true);
+      expect(config.otlpTracesUrl).toBeUndefined();
+      expect(config.otlpMetricsUrl).toBeUndefined();
+      expect(config.otlpLogsUrl).toBeUndefined();
     }),
   );
 });

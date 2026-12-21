@@ -127,10 +127,62 @@ describe("ssh tunnel scripts", () => {
         archiveVersion,
       );
     }
-    assert.include(
-      SshTunnel.buildRemoteT3RunnerScript(ARCHIVE),
-      "T3_ARCHIVE_VERSION='1.2.3-preview.20260911.4'",
+    const script = SshTunnel.buildRemoteT3RunnerScript(ARCHIVE);
+    assert.include(script, "T3_ARCHIVE_VERSION='1.2.3-preview.20260911.4'");
+    assert.include(script, "T3_RELEASE_BASE_URL=''");
+    assert.notInclude(script, "github.com/pingdotgg/t3code");
+
+    for (const releaseBaseUrl of [
+      "https://mirror.example/t3\nSH\nid",
+      "file:///etc/passwd",
+      "-o/tmp/pwn",
+    ]) {
+      assert.throws(
+        () => SshTunnel.buildRemoteT3RunnerScript({ ...ARCHIVE, releaseBaseUrl }),
+        SshTunnel.SshInvalidRunnerOptionError,
+      );
+    }
+    assert.throws(
+      () => SshTunnel.buildRemoteT3RunnerScript({ nodeScriptPath: "/tmp/a\nSH\nid" }),
+      SshTunnel.SshInvalidRunnerOptionError,
     );
+    assert.throws(
+      () => SshTunnel.buildRemoteNodeEnvScript({ nodeEngineRange: ">=24\nSH\nid" }),
+      SshTunnel.SshInvalidRunnerOptionError,
+    );
+
+    const tokenMirror = SshTunnel.buildRemoteT3RunnerScript({
+      ...ARCHIVE,
+      releaseBaseUrl: "https://mirror.example/@@T3_NODE_ENV_SCRIPT@@",
+    });
+    assert.include(
+      tokenMirror,
+      "T3_RELEASE_BASE_URL='https://mirror.example/@@T3_NODE_ENV_SCRIPT@@'",
+    );
+  });
+
+  it("refuses automatic archive downloads on supported hosts when no mirror is configured", () => {
+    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-no-mirror-"));
+    try {
+      const bin = NodePath.join(root, "bin");
+      NodeFS.mkdirSync(bin);
+      NodeFS.writeFileSync(
+        NodePath.join(bin, "uname"),
+        '#!/bin/sh\nif [ "$1" = "-s" ]; then printf Linux; elif [ "$1" = "-m" ]; then printf x86_64; else printf "Linux x86_64"; fi\n',
+        { mode: 0o755 },
+      );
+      const runner = NodePath.join(root, "run-t3.sh");
+      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
+      const result = NodeChildProcess.spawnSync("sh", [runner, "serve"], {
+        encoding: "utf8",
+        env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
+      });
+      assert.notEqual(result.status, 0);
+      assert.include(result.stderr, "Automatic download of t3");
+      assert.include(result.stderr, "disabled in this source build");
+    } finally {
+      NodeFS.rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("names a mirror without its credentials when its download fails", () => {

@@ -218,7 +218,12 @@ const UNLOAD_MILLISECONDS: Record<Exclude<SpeechModelUnloadTimeout, "never">, nu
   hour_1: 60 * 60_000,
 };
 
+const AutoDownloadEnabled = Context.Reference<boolean>("t3/speech/AutoDownloadEnabled", {
+  defaultValue: () => true,
+});
+
 const make = Effect.gen(function* () {
+  const autoDownloadEnabled = yield* AutoDownloadEnabled;
   const platform = yield* HostProcess.Platform;
   const architecture = yield* HostProcess.Architecture;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
@@ -344,6 +349,9 @@ const make = Effect.gen(function* () {
   const acquireSilenceModel = Effect.fn("SpeechService.acquireSilenceModel")(function* (
     purpose: "installation" | "recording",
   ) {
+    if (purpose === "recording" && !autoDownloadEnabled) {
+      return yield* store.installedPath(SILERO_VAD);
+    }
     if (purpose === "recording" && now() < silenceRetryAt) return undefined;
     // A model download already fetches Silero; avoid racing on the shared .part file.
     if (purpose === "recording" && downloading) return yield* store.installedPath(SILERO_VAD);
@@ -1191,3 +1199,5 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(SpeechService, make);
+
+export const layerLocal = layer.pipe(Layer.provide(Layer.succeed(AutoDownloadEnabled, false)));

@@ -411,7 +411,9 @@ function AboutVersionSection() {
                 size="sm"
                 className="w-full sm:w-40"
                 aria-label={gt`Update track`}
-                disabled={switchChannel !== null || updateRun !== null}
+                disabled={
+                  switchChannel !== null || updateRun !== null || updateState?.enabled === false
+                }
               >
                 <SelectValue>{channelSwitchLabel(selectedUpdateChannel, messages)}</SelectValue>
               </SelectTrigger>

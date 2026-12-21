@@ -176,3 +176,11 @@ it.effect.each(["--registry=https://example.com"])(
       expect(Result.isFailure(yield* service.get({ spec }).pipe(Effect.result))).toBe(true);
     }),
 );
+
+it.effect("disables release lookups in layerDisabled", () =>
+  Effect.gen(function* () {
+    const service = yield* NpmRelease.NpmRelease;
+    const result = yield* service.get({ spec: "latest" }).pipe(Effect.result);
+    expect(Result.isFailure(result)).toBe(true);
+  }).pipe(Effect.provide(NpmRelease.layerDisabled)),
+);

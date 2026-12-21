@@ -1480,6 +1480,7 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
       platform,
       arch,
       releaseBaseUrl,
+      requireReleaseBaseUrl: true,
       validate: (runtime) =>
         runStagedServicePreflight({
           runner,

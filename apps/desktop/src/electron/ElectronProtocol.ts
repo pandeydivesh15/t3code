@@ -70,16 +70,22 @@ export class ElectronProtocol extends Context.Service<
   }
 >()("@t3tools/desktop/electron/ElectronProtocol") {}
 
+function parseClerkOrigin(hostname: string | undefined): string | undefined {
+  if (!hostname || /[\s;/\\]/u.test(hostname)) return undefined;
+  const parsed = URL.parse(`https://${hostname}`);
+  if (parsed === null || parsed.hostname !== hostname.toLowerCase() || parsed.pathname !== "/") {
+    return undefined;
+  }
+  return parsed.origin;
+}
+
 function makeDesktopContentSecurityPolicy(input: DesktopProtocolRegistrationInput): string {
-  const clerkOrigin = input.clerkFrontendApiHostname
-    ? `https://${input.clerkFrontendApiHostname}`
-    : undefined;
+  const clerkOrigin = parseClerkOrigin(input.clerkFrontendApiHostname);
   const scriptSources = [
     "'self'",
     "'unsafe-inline'",
     "'wasm-unsafe-eval'",
-    ...(clerkOrigin ? [clerkOrigin] : []),
-    "https://challenges.cloudflare.com",
+    ...(clerkOrigin ? [clerkOrigin, "https://challenges.cloudflare.com"] : []),
   ];
 
   // User-configured environment origins are unknown here, so allow supported network schemes.

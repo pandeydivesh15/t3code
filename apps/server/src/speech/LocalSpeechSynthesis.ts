@@ -1274,7 +1274,13 @@ export function localSynthesisRuntime(host: {
   return { runtime };
 }
 
+const AutoDownloadEnabled = Context.Reference<boolean>(
+  "t3/speech/localSynthesis/AutoDownloadEnabled",
+  { defaultValue: () => true },
+);
+
 const make = Effect.gen(function* () {
+  const autoDownloadEnabled = yield* AutoDownloadEnabled;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const random = yield* SecureRandom.SecureRandom;
@@ -1667,6 +1673,7 @@ const make = Effect.gen(function* () {
       store.isReady(file).pipe(Effect.map((fileReady) => !fileReady)),
     );
     if ((yield* runtimeReady) && missing.length === 0) return yield* catalog;
+    if (!autoDownloadEnabled) return yield* catalog;
     // The model file is in place; an install fetches only the runtime and voices it lacks.
     return yield* download(model.id);
   });
@@ -1893,3 +1900,5 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(LocalSpeechSynthesis, make);
+
+export const layerLocal = layer.pipe(Layer.provide(Layer.succeed(AutoDownloadEnabled, false)));

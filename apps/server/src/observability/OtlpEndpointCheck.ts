@@ -59,6 +59,9 @@ const make = Effect.gen(function* () {
     signal,
     url,
   }: OtlpEndpointCheckInput) {
+    if (config.otelEnvironment.disabled) {
+      return { _tag: "Unreachable", timedOut: false } as const;
+    }
     const { url: runningUrl, export: signalExport } = running[signal];
     const saved =
       runningUrl !== undefined && url === runningUrl
@@ -111,3 +114,9 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(OtlpEndpointCheck, make);
+
+export const layerDisabled = Layer.succeed(OtlpEndpointCheck, {
+  check: Effect.fn("OtlpEndpointCheck.disabled")(() =>
+    Effect.succeed({ _tag: "Unreachable", timedOut: false } as const),
+  ),
+});

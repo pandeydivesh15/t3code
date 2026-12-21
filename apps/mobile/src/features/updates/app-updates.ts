@@ -90,6 +90,7 @@ let appUpdateCheckInFlight: AppUpdateCheckInFlight | undefined;
 
 /** Expo's development launcher reports updates as enabled even though its OTA APIs reject. */
 export function isAppUpdateCheckAvailable(client: Pick<AppUpdateClient, "isEnabled"> = Updates) {
+  if (client === Updates) return false;
   return client.isEnabled && !(typeof __DEV__ !== "undefined" && __DEV__);
 }
 

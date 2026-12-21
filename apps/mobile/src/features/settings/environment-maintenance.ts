@@ -47,6 +47,8 @@ export function canUpdateEnvironmentProvider(provider: ServerProvider) {
   );
 }
 
+const REMOTE_RELEASE_LOOKUPS_DISABLED = true;
+
 const Release = Schema.Struct({
   tag_name: Schema.String,
   draft: Schema.optionalKey(Schema.Boolean),
@@ -67,6 +69,9 @@ async function fetchReleases(url: string, accept: string, signal: AbortSignal) {
 }
 
 export async function findEnvironmentUpdate(currentVersion: string, signal: AbortSignal) {
+  if (REMOTE_RELEASE_LOOKUPS_DISABLED) {
+    throw new Error("Updates are disabled in this source build.");
+  }
   const channel = cliReleaseChannelOf(currentVersion);
   // Public release pages avoid the anonymous API quota shared by devices on the same network.
   const response = await fetchReleases(
