@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import {
   createAppUpdateDeferral,
   installAppUpdateChecks,
+  isAppUpdateCheckAvailable,
   runAppUpdateCheck,
   type AppUpdateCheckState,
   type AppUpdateClient,
@@ -173,5 +174,11 @@ describe("installAppUpdateChecks", () => {
     dispose();
 
     expect(remove).toHaveBeenCalledOnce();
+  });
+
+  it("disables default Expo OTA checks in this source build", () => {
+    expect(isAppUpdateCheckAvailable()).toBe(false);
+    const dispose = installAppUpdateChecks();
+    dispose();
   });
 });

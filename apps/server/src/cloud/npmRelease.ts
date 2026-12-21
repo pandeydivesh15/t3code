@@ -132,3 +132,11 @@ export const make = Effect.fn("NpmRelease.make")(function* () {
 });
 
 export const layer = Layer.effect(NpmRelease, make()).pipe(Layer.provide(ProcessRunner.layer));
+
+export const layerDisabled = Layer.succeed(NpmRelease, {
+  get: Effect.fn("NpmRelease.disabled")(() =>
+    Effect.fail(
+      new ServerNpmReleaseError({ reason: "Release lookups are disabled in this source build." }),
+    ),
+  ),
+});

@@ -281,12 +281,9 @@ function applyScriptPlaceholders(
   template: string,
   replacements: Readonly<Record<string, string>>,
 ): string {
-  let result = template;
-  for (const [token, value] of Object.entries(replacements)) {
-    // A replacer function keeps `$$` and other `$` patterns in the value literal.
-    result = result.replaceAll(`@@${token}@@`, () => value);
-  }
-  return result;
+  return template.replace(/@@([A-Z0-9_]+)@@/gu, (match, token: string) =>
+    Object.hasOwn(replacements, token) ? replacements[token]! : match,
+  );
 }
 
 const REMOTE_PICK_PORT_SCRIPT = `const fs = require("node:fs");
@@ -717,6 +714,10 @@ if ! t3_runtime_ready; then
     "Linux x86_64" | "Linux amd64") T3_PLATFORM_KEY="linux-x64" ;;
     *) printf 'Remote host %s has no t3 release archive.\\n' "$(uname -s) $(uname -m)" >&2; exit 1 ;;
   esac
+  if [ -z "$T3_RELEASE_BASE_URL" ]; then
+    printf 'Automatic download of t3 %s is disabled in this source build. Install t3 %s from source on this host, or set T3CODE_RELEASE_BASE_URL to an explicit mirror.\\n' "$T3_ARCHIVE_VERSION" "$T3_ARCHIVE_VERSION" >&2
+    exit 1
+  fi
   T3_ARCHIVE="t3-$T3_ARCHIVE_VERSION-$T3_PLATFORM_KEY.tar.gz"
   if ! command -v tar >/dev/null 2>&1; then
     printf 'Remote host needs tar to unpack %s. Install tar on it and try again.\\n' "$T3_ARCHIVE" >&2
@@ -724,11 +725,11 @@ if ! t3_runtime_ready; then
   fi
   T3_STAGING="$(mktemp -d "$HOME/.t3/runtime/versions/.staging-XXXXXX")"
   t3_fetch() {
-    if command -v curl >/dev/null 2>&1; then curl -fsSL --connect-timeout 30 --max-time "$3" "$1" -o "$2"
-    elif command -v wget >/dev/null 2>&1; then wget -q --timeout=30 --tries=1 "$1" -O "$2"
+    if command -v curl >/dev/null 2>&1; then curl -fsSL --proto =http,https --connect-timeout 30 --max-time "$3" -- "$1" -o "$2"
+    elif command -v wget >/dev/null 2>&1; then wget -q --timeout=30 --tries=1 -- "$1" -O "$2"
     else printf 'Remote host needs curl or wget to download %s.\\n' "$T3_ARCHIVE" >&2; exit 1
     fi || {
-      printf 'Could not download t3 %s from %s. If this host cannot reach it, install t3 %s on it with https://t3.codes/install.sh (T3CODE_VERSION=%s; T3CODE_RELEASE_BASE_URL selects a mirror).\\n' "$T3_ARCHIVE_VERSION" "$T3_RELEASE_BASE_URL_SHOWN" "$T3_ARCHIVE_VERSION" "$T3_ARCHIVE_VERSION" >&2
+      printf 'Could not download t3 %s from %s. Install t3 %s from source on this host, or check T3CODE_RELEASE_BASE_URL.\\n' "$T3_ARCHIVE_VERSION" "$T3_RELEASE_BASE_URL_SHOWN" "$T3_ARCHIVE_VERSION" >&2
       exit 1
     }
   }
@@ -1408,19 +1409,51 @@ export class SshMissingRunnerError extends Schema.TaggedError<SshMissingRunnerEr
   }
 }
 
+export class SshInvalidRunnerOptionError extends Schema.TaggedError<SshInvalidRunnerOptionError>()(
+  "SshInvalidRunnerOptionError",
+  {
+    option: Schema.String,
+    detail: Schema.String,
+  },
+) {
+  override get message(): string {
+    return `Invalid remote t3 runner option '${this.option}': ${this.detail}`;
+  }
+}
+
+function assertSingleLineRunnerOption(option: string, value: string): void {
+  if (/[\r\n]/u.test(value)) {
+    throw new SshInvalidRunnerOptionError({ option, detail: "must not contain newlines." });
+  }
+}
+
+function parseReleaseBaseUrl(value: string): string {
+  assertSingleLineRunnerOption("releaseBaseUrl", value);
+  const parsed = URL.parse(value);
+  if (parsed === null || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) {
+    throw new SshInvalidRunnerOptionError({
+      option: "releaseBaseUrl",
+      detail: "must be an http or https URL.",
+    });
+  }
+  return cliReleaseDownloadBaseUrl("", value).replace(/\/v$/u, "");
+}
+
 export function buildRemoteT3RunnerScript(input?: RemoteT3RunnerOptions): string {
   const nodeScriptPath = input?.nodeScriptPath?.trim() || "";
   const archiveVersion = input?.archiveVersion?.trim() || "";
   if (nodeScriptPath === "" && archiveVersion === "") {
     throw new SshMissingRunnerError();
   }
+  if (nodeScriptPath !== "") {
+    assertSingleLineRunnerOption("nodeScriptPath", nodeScriptPath);
+  }
   if (archiveVersion !== "" && !EXACT_ARCHIVE_VERSION.test(archiveVersion)) {
     throw new SshInvalidArchiveVersionError({ archiveVersion });
   }
-  const releaseBaseUrl = cliReleaseDownloadBaseUrl("", input?.releaseBaseUrl ?? undefined).replace(
-    /\/v$/u,
-    "",
-  );
+  const configuredReleaseBaseUrl = input?.releaseBaseUrl?.trim() || "";
+  const releaseBaseUrl =
+    configuredReleaseBaseUrl === "" ? "" : parseReleaseBaseUrl(configuredReleaseBaseUrl);
   return stripTrailingNewlines(
     applyScriptPlaceholders(REMOTE_RUNNER_SCRIPT, {
       T3_NODE_SCRIPT_PATH: shellSingleQuote(nodeScriptPath),
@@ -1428,7 +1461,9 @@ export function buildRemoteT3RunnerScript(input?: RemoteT3RunnerOptions): string
       T3_RELEASE_BASE_URL: shellSingleQuote(releaseBaseUrl),
       // The download error reaches the desktop's error and trace, so it names the mirror
       // without its credentials.
-      T3_RELEASE_BASE_URL_SHOWN: shellSingleQuote(redactConfiguredUrl(releaseBaseUrl)),
+      T3_RELEASE_BASE_URL_SHOWN: shellSingleQuote(
+        releaseBaseUrl === "" ? "" : redactConfiguredUrl(releaseBaseUrl),
+      ),
       T3_ARCHIVE_LOCK_WAIT_SECONDS: String(REMOTE_ARCHIVE_LOCK_WAIT_SECONDS),
       T3_ARCHIVE_DOWNLOAD_SECONDS: String(REMOTE_ARCHIVE_DOWNLOAD_SECONDS),
       T3_ARCHIVE_CHECKSUMS_SECONDS: String(REMOTE_ARCHIVE_CHECKSUMS_SECONDS),
@@ -1438,9 +1473,13 @@ export function buildRemoteT3RunnerScript(input?: RemoteT3RunnerOptions): string
 }
 
 export function buildRemoteNodeEnvScript(input?: RemoteT3RunnerOptions): string {
+  const nodeEngineRange = input?.nodeEngineRange?.trim() || "";
+  if (nodeEngineRange !== "") {
+    assertSingleLineRunnerOption("nodeEngineRange", nodeEngineRange);
+  }
   return stripTrailingNewlines(
     applyScriptPlaceholders(REMOTE_NODE_ENV_SCRIPT, {
-      T3_NODE_ENGINE_RANGE: shellSingleQuote(input?.nodeEngineRange?.trim() || ""),
+      T3_NODE_ENGINE_RANGE: shellSingleQuote(nodeEngineRange),
       T3_NODE_ENGINE_CHECK_SCRIPT: stripTrailingNewlines(buildRemoteNodeEngineCheckScript()),
     }),
   );

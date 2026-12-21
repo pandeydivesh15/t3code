@@ -222,4 +222,35 @@ describe("OtlpEndpointCheck", () => {
       }),
     ).pipe(Effect.provide(NodeHttpServer.layerTest)),
   );
+
+  it.effect("returns Unreachable without sending HTTP in layerDisabled", () =>
+    Effect.gen(function* () {
+      const result = yield* check({
+        signal: "traces",
+        url: "https://collector.example.com/v1/traces",
+      });
+      assert.deepStrictEqual(result, { _tag: "Unreachable", timedOut: false });
+    }).pipe(Effect.provide(OtlpEndpointCheck.layerDisabled)),
+  );
+
+  it.effect("returns Unreachable without sending HTTP when otelEnvironment is disabled", () => {
+    const { layer, requests } = checkWith(200, {
+      otelEnvironment: {
+        disabled: true,
+        warnings: [],
+        resourceAttributes: {},
+        traces: { _tag: "Unset" },
+        metrics: { _tag: "Unset" },
+        logs: { _tag: "Unset" },
+      },
+    });
+    return Effect.gen(function* () {
+      const result = yield* check({
+        signal: "traces",
+        url: "https://collector.example.com/v1/traces",
+      });
+      assert.deepStrictEqual(result, { _tag: "Unreachable", timedOut: false });
+      assert.strictEqual(requests.length, 0);
+    }).pipe(Effect.provide(layer));
+  });
 });

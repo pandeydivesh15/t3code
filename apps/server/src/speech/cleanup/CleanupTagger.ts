@@ -70,7 +70,12 @@ export class SpeechCleanupTagger extends Context.Service<
   }
 >()("t3/speech/cleanup/CleanupTagger/SpeechCleanupTagger") {}
 
+const AutoDownloadEnabled = Context.Reference<boolean>("t3/speech/cleanup/AutoDownloadEnabled", {
+  defaultValue: () => true,
+});
+
 const make = Effect.gen(function* () {
+  const autoDownloadEnabled = yield* AutoDownloadEnabled;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const http = yield* HttpClient.HttpClient;
@@ -262,7 +267,7 @@ const make = Effect.gen(function* () {
   const clean: SpeechCleanupTagger["Service"]["clean"] = Effect.fn("SpeechCleanupTagger.clean")(
     function* ({ text, asr, terms }) {
       if (!(yield* isInstalled)) {
-        yield* startInstall;
+        if (autoDownloadEnabled) yield* startInstall;
         return undefined;
       }
       if (!loaded && now() < retryAt) return undefined;
@@ -291,3 +296,5 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(SpeechCleanupTagger, make);
+
+export const layerLocal = layer.pipe(Layer.provide(Layer.succeed(AutoDownloadEnabled, false)));

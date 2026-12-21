@@ -78,7 +78,20 @@ describe("ElectronProtocol", () => {
 
       const page = yield* request("/settings/connections");
       assert.equal(yield* Effect.promise(() => page.text()), "<html>app</html>");
-      assert.include(page.headers.get("content-security-policy") ?? "", "default-src 'self'");
+      const csp = page.headers.get("content-security-policy") ?? "";
+      assert.include(csp, "default-src 'self'");
+      assert.notInclude(csp, "challenges.cloudflare.com");
+
+      yield* protocol.registerDesktopProtocol({
+        scheme: "t3code",
+        custom: () => undefined,
+        assetDirectory: directory,
+        clerkFrontendApiHostname: "evil.example; script-src 'unsafe-eval'",
+      });
+      const invalidClerkPage = yield* request("/settings/connections");
+      const invalidClerkCsp = invalidClerkPage.headers.get("content-security-policy") ?? "";
+      assert.notInclude(invalidClerkCsp, "evil.example");
+      assert.notInclude(invalidClerkCsp, "challenges.cloudflare.com");
       const dottedRoute = yield* request("/environment/thread.with.dots", {
         headers: { accept: "text/html" },
       });

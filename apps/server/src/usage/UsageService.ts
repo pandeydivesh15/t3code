@@ -334,7 +334,12 @@ export class UsageService extends Context.Service<
   }
 >()("t3/usage/UsageService") {}
 
+const RemoteRatesEnabled = Context.Reference<boolean>("t3/usage/RemoteRatesEnabled", {
+  defaultValue: () => true,
+});
+
 export const make = Effect.gen(function* () {
+  const remoteRatesEnabled = yield* RemoteRatesEnabled;
   const serviceScope = yield* Effect.scope;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -639,6 +644,7 @@ export const make = Effect.gen(function* () {
 
   const ensureRates = Effect.fn("UsageService.ensureRates")(function* (force: boolean) {
     yield* loadSavedRates;
+    if (!remoteRatesEnabled) return;
     const now = yield* Clock.currentTimeMillis;
     const maxAgeMs = force ? RATES_REFRESH_FLOOR_MS : RATES_TTL_MS;
     if (ratesFetchedAtMs !== null && now - ratesFetchedAtMs < maxAgeMs) return;
@@ -704,6 +710,7 @@ export const make = Effect.gen(function* () {
   const refreshForUnlistedModels = Effect.fn("UsageService.refreshForUnlistedModels")(function* (
     models: ReadonlySet<string>,
   ) {
+    if (!remoteRatesEnabled) return;
     const unlisted = [...models].filter(
       (model) => !checkedUnlistedModels.has(model) && isUnlistedModel(rates, model),
     );
@@ -2692,3 +2699,5 @@ function computeUsageSummaryRevision(input: UsageSummaryInput, buckets: unknown)
 }
 
 export const layer = Layer.effect(UsageService, make);
+
+export const layerLocal = layer.pipe(Layer.provide(Layer.succeed(RemoteRatesEnabled, false)));

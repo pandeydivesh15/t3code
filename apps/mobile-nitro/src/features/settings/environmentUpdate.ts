@@ -13,6 +13,17 @@ import { connectionAtomRuntime } from "../../connection/runtime.ts";
 import { m } from "../../i18n/messages.ts";
 import { newerRelease, Release, releasesFromFeed } from "./environmentUpdate.logic.ts";
 
+const REMOTE_RELEASE_LOOKUPS_DISABLED = true;
+
+export class UpdatesDisabledError extends Schema.TaggedError<UpdatesDisabledError>()(
+  "UpdatesDisabledError",
+  {},
+) {
+  override get message() {
+    return "Updates are disabled in this source build.";
+  }
+}
+
 export class ReleaseNotFoundError extends Schema.TaggedError<ReleaseNotFoundError>()(
   "ReleaseNotFoundError",
   { channel: Schema.String },
@@ -34,6 +45,9 @@ const get = (url: string, accept: string) =>
 const findEnvironmentUpdate = Effect.fn("NitroSettings.findEnvironmentUpdate")(function* (
   currentVersion: string,
 ) {
+  if (REMOTE_RELEASE_LOOKUPS_DISABLED) {
+    return yield* new UpdatesDisabledError({});
+  }
   const stable = cliReleaseChannelOf(currentVersion) === "stable";
   const first = stable
     ? [

@@ -353,7 +353,7 @@ const layerBackground = BackgroundPolicy.layer.pipe(
   Layer.provideMerge(layerServerSettings),
 );
 
-const layerUsage = UsageService.layer.pipe(
+const layerUsage = UsageService.layerLocal.pipe(
   Layer.provide(
     Layer.mergeAll(
       AntigravityUsage.layer,
@@ -1079,11 +1079,11 @@ const layerMakeRoutes = Layer.mergeAll(
     SpeechSynthesisStreams.layer.pipe(
       Layer.provideMerge(
         Layer.mergeAll(
-          SpeechService.layer.pipe(
+          SpeechService.layerLocal.pipe(
             Layer.provide(layerServerSettings),
-            Layer.provide(SpeechCleanupTagger.layer),
+            Layer.provide(SpeechCleanupTagger.layerLocal),
           ),
-          SpeechAligner.layer.pipe(Layer.provideMerge(LocalSpeechSynthesis.layer)),
+          SpeechAligner.layer.pipe(Layer.provideMerge(LocalSpeechSynthesis.layerLocal)),
           MathSpeech.layer,
         ).pipe(Layer.provide(SpeechModelStore.layer)),
       ),
